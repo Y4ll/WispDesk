@@ -77,6 +77,8 @@ if [ ! -f "$PS4_SYSROOT/lib/libpng16.a" ]; then
 fi
 if [ ! -f "$PS4_SYSROOT/lib/libssl.a" ]; then
     tar xf "$S/openssl-3.0.16.tar.gz" -C "$T"
+    # musl's strerror_r returns int even with _GNU_SOURCE
+    sed -i 's/^#elif defined(_GNU_SOURCE)$/#elif defined(_GNU_SOURCE) \&\& !defined(__PS4__)/' "$T/openssl-3.0.16/crypto/o_str.c"
     (cd "$T/openssl-3.0.16" \
         && env CC=ps4-cc AR="llvm-ar-$CLANG_VER" RANLIB="llvm-ranlib-$CLANG_VER" ./Configure BSD-x86_64 \
             no-shared no-asm no-tests no-dso no-engine no-module no-afalgeng no-devcryptoeng \
