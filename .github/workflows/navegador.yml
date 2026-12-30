@@ -3,7 +3,7 @@ name: Navegador (bibliotecas)
 on:
   workflow_dispatch:
   push:
-    paths: [ "ci/**", ".github/workflows/navegador.yml" ]
+    paths: [ "ci/browser-deps.sh", ".github/workflows/navegador.yml" ]
 
 permissions:
   contents: read
