@@ -54,7 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: WispDesk-MemProbe
-          path: out/WispDesk-MemProbe.pkg
+          path: out/*.pkg
           if-no-files-found: error
 
       - name: Publicar el PKG
@@ -63,9 +63,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view memprobe >/dev/null 2>&1; then
-            gh release upload memprobe out/WispDesk-MemProbe.pkg --clobber
+            gh release upload memprobe out/*.pkg --clobber
           else
-            gh release create memprobe out/WispDesk-MemProbe.pkg --target "$GITHUB_SHA" --prerelease \
+            gh release create memprobe out/*.pkg --target "$GITHUB_SHA" --prerelease \
               --title "WispDesk MemProbe (prueba)" \
               --notes "Sonda de memoria: no es la app. Instalar con GoldHEN. Resultado en /data/WispDesk/memprobe.log."
           fi

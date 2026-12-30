@@ -31,3 +31,9 @@ Se conservan las licencias y créditos originales de cada carpeta.
 GitHub Actions compila `WispDesk-MemProbe.pkg`. Se instala con GoldHEN y se abre: muestra una notificación
 y escribe `/data/WispDesk/memprobe.log`. Arranca sola, sin WinePS4 cargado: si falla, la fusión no cabe tal
 como está; si pasa, todavía hay que medir con el escritorio y un programa abiertos.
+
+### Resultados
+- 2026-12-30, pool por defecto (448 MiB), sin escritorio: 3 de 3 procesos, 103 MiB libres. Con el
+  escritorio (unos 88 MiB según `wineps4/NOTES.md`) quedarían unos 15 MiB (estimado).
+- Siguiente: `WispDesk-Mem512/640/768.pkg` piden un pool mayor y simulan escritorio, navegador y un programa.
+  OrbisWeb v00.19 pidió 1 GiB y no arrancó (`orbisweb/docs/DESIGN.md`); no probó valores menores.

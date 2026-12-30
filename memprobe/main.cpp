@@ -1,11 +1,9 @@
-// WispDesk memory probe: can the app hold the browser's three processes at once?
+// WispDesk memory probe: does the desktop, the browser and a Windows program fit in the app at once?
 //
-// eboot.bin starts ui.bin, net.bin and web.bin as local processes (as OrbisWeb and WinePS4 do). Each
-// carries BALLAST_MIB of program image, the sizes OrbisWeb's docs give for its processes (v00.05:
-// 108, 99, 122 MiB). The free flexible memory is noted before and after each. Results: a PS4
-// notification and /data/WispDesk/memprobe.log.
-//
-// It runs alone: WinePS4's desktop and programs are not loaded, so a pass here is necessary, not enough.
+// eboot.bin carries an image the size of WinePS4's desktop (88 MiB) and starts ui.bin, net.bin, web.bin
+// (OrbisWeb's processes: 108, 99, 122 MiB, its docs' v00.05 figures) and win.bin (100 MiB, a Windows
+// program) as local processes. It is built once for each flexible pool size asked for (FLEX_MIB).
+// Results: a PS4 notification and /data/WispDesk/memprobe.log.
 #include <cerrno>
 #include <cstdarg>
 #include <cstdint>
@@ -37,13 +35,34 @@ void ps4_kit_configure_heap(ps4_kit_heap_options *options)
 }
 }
 
+#ifdef FLEX_MIB
+// The parent asks the kernel for a bigger flexible pool (SceKernelMemParam, as OrbisWeb's ui/main.cpp).
+// It must not be const: it has to replace ps4-kit's weak all-null one (runtime/ps4_crt1.S).
+extern "C" {
+uint64_t probe_flexible_size = static_cast<uint64_t>(FLEX_MIB) << 20;
+struct ProbeMemParam {
+    uint64_t size;
+    void *extended_page_table;
+    uint64_t *flexible_memory_size;
+    void *extended_memory_1;
+    void *extended_gpu_page_table;
+    void *extended_memory_2;
+};
+__attribute__((used, section(".data.rel.ro._sceKernelMemParam"))) ProbeMemParam _sceKernelMemParam = {
+    sizeof(ProbeMemParam), nullptr, &probe_flexible_size, nullptr, nullptr, nullptr };
+}
+#define ASKED_MIB FLEX_MIB
+#else
+#define ASKED_MIB 448
+#endif
+
 static int flexible_mib()
 {
     size_t size = 0;
     return sceKernelAvailableFlexibleMemorySize(&size) ? -1 : static_cast<int>(size >> 20);
 }
 
-#ifdef BALLAST_MIB
+#ifndef PARENT
 // in .bss: part of the process's image, without making the package bigger
 static char ballast[static_cast<size_t>(BALLAST_MIB) << 20];
 
@@ -62,6 +81,9 @@ int main(int, char **)
     _exit(0);
 }
 #else
+// the size of WinePS4's desktop (its NOTES.md: 86 + 2 MiB of the pool)
+static char desktop_ballast[static_cast<size_t>(88) << 20];
+
 static FILE *log_file;
 
 static void say(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -90,15 +112,19 @@ static void notify(const char *text)
 
 int main(int, char **)
 {
+    volatile char *d = desktop_ballast;
+    for (size_t i = 0; i < sizeof desktop_ballast; i += 16384)
+        d[i] = 1;
     mkdir("/data/WispDesk", 0777);
     log_file = std::fopen("/data/WispDesk/memprobe.log", "a");
     const int app_id = sceSystemServiceGetAppIdOfBigApp();
-    say("==== memory probe: app id 0x%x, %d MiB flexible free at start", app_id, flexible_mib());
+    say("==== memory probe, asked for %d MiB: app id 0x%x, %d MiB flexible free at start (desktop loaded)",
+        ASKED_MIB, app_id, flexible_mib());
 
-    static const char *const names[3] = { "ui", "net", "web" };
-    int ids[3] = { -1, -1, -1 }, sockets[3] = { -1, -1, -1 };
+    static const char *const names[4] = { "ui", "net", "web", "win" };
+    int ids[4] = { -1, -1, -1, -1 }, sockets[4] = { -1, -1, -1, -1 };
     int started = 0;
-    for (int i = 0; i < 3 && app_id >= 0; i++) {
+    for (int i = 0; i < 4 && app_id >= 0; i++) {
         int sv[2];
         if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv)) {
             say("%s: socketpair failed (errno %d)", names[i], errno);
@@ -133,17 +159,17 @@ int main(int, char **)
     }
 
     char result[160];
-    std::snprintf(result, sizeof result, "WispDesk: %d de 3 procesos arrancados. Memoria flexible libre: %d MiB",
-        started, flexible_mib());
+    std::snprintf(result, sizeof result, "WispDesk %d: %d de 4 procesos arrancados. Memoria flexible libre: %d MiB",
+        ASKED_MIB, started, flexible_mib());
     say("%s", result);
     notify(result);
     sleep(5);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if (sockets[i] >= 0)
             close(sockets[i]);
     }
     sleep(1);
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < 4; i++)
         if (ids[i] >= 0)
             sceSystemServiceKillLocalProcess(app_id, ids[i]);
     if (log_file)
