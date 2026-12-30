@@ -18,6 +18,8 @@ jobs:
   memprobe:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -54,3 +56,16 @@ jobs:
           name: WispDesk-MemProbe
           path: out/WispDesk-MemProbe.pkg
           if-no-files-found: error
+
+      - name: Publicar el PKG
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view memprobe >/dev/null 2>&1; then
+            gh release upload memprobe out/WispDesk-MemProbe.pkg --clobber
+          else
+            gh release create memprobe out/WispDesk-MemProbe.pkg --target "$GITHUB_SHA" --prerelease \
+              --title "WispDesk MemProbe (prueba)" \
+              --notes "Sonda de memoria: no es la app. Instalar con GoldHEN. Resultado en /data/WispDesk/memprobe.log."
+          fi
