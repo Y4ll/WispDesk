@@ -43,6 +43,7 @@ jobs:
         run: |
           git clone https://github.com/iHaiDeeZ/ps4-kit "$HOME/ps4-kit"
           git -C "$HOME/ps4-kit" checkout a591304
+          chmod +x "$HOME"/ps4-kit/toolchain/*.sh "$HOME"/ps4-kit/scripts/*.sh
           bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
 
       - name: Compilar la sonda
