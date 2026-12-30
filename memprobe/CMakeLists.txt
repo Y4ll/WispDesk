@@ -16,4 +16,6 @@ foreach (spec "parent:0" "ui:108" "net:99" "web:122")
         target_compile_definitions(${name} PRIVATE BALLAST_MIB=${mib})
     endif ()
     ps4_kit_app(${name})
+    # the kit wraps getaddrinfo; load libc.a's own, or create-fself finds no module for the name
+    target_link_options(${name} PRIVATE --undefined=getaddrinfo)
 endforeach ()
