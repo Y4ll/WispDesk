@@ -79,7 +79,7 @@ if [ ! -f "$PS4_SYSROOT/lib/libssl.a" ]; then
     tar xf "$S/openssl-3.0.16.tar.gz" -C "$T"
     (cd "$T/openssl-3.0.16" \
         && env CC=ps4-cc AR="llvm-ar-$CLANG_VER" RANLIB="llvm-ranlib-$CLANG_VER" ./Configure BSD-x86_64 \
-            no-shared no-asm no-tests no-apps no-dso no-engine no-module no-afalgeng no-devcryptoeng \
+            no-shared no-asm no-tests no-dso no-engine no-module no-afalgeng no-devcryptoeng \
             --prefix="$PS4_SYSROOT" --libdir=lib \
         && make -j"$WISP_JOBS" build_libs >/dev/null && make install_dev >/dev/null)
 fi
