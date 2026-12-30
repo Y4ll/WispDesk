@@ -65,7 +65,7 @@ if [ ! -f "$PS4_SYSROOT/lib/libz.a" ]; then
     tar xf "$S/zlib-1.3.1.tar.gz" -C "$T"
     wisp_cmake -S "$T/zlib-1.3.1" -B "$T/z" -DCMAKE_INSTALL_PREFIX="$PS4_SYSROOT" -DZLIB_BUILD_EXAMPLES=OFF
     ninja -C "$T/z" zlibstatic
-    cp "$T/z/libz.a" "$PS4_SYSROOT/lib/"
+    cp "$T"/z/libz*.a "$PS4_SYSROOT/lib/libz.a"
     cp "$T/zlib-1.3.1/zlib.h" "$T/z/zconf.h" "$PS4_SYSROOT/include/"
     printf 'prefix=%s\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\nName: zlib\nDescription: zlib\nVersion: 1.3.1\nLibs: -L${libdir} -lz\nCflags: -I${includedir}\n' "$PS4_SYSROOT" > "$PS4_SYSROOT/lib/pkgconfig/zlib.pc"
 fi
