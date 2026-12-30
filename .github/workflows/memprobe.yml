@@ -1,0 +1,55 @@
+name: Sonda de memoria (PKG)
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [ "memprobe/**", ".github/workflows/memprobe.yml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  bridge-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh bridge/tests/run.sh
+
+  memprobe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Herramientas del host
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pacman-package-manager libarchive-tools cmake ninja-build python3
+          wget -q https://apt.llvm.org/llvm.sh
+          sudo bash llvm.sh 21
+
+      - name: libssl 1.1 (lo pide PkgTool)
+        run: |
+          echo "deb http://security.ubuntu.com/ubuntu focal-security main" | sudo tee /etc/apt/sources.list.d/focal.list
+          sudo apt-get update
+          sudo apt-get install -y libssl1.1
+
+      - name: OpenOrbis (PacBrew)
+        run: |
+          printf '\n[pacbrew]\nSigLevel = Optional TrustAll\nServer = https://pacman.mydedibox.fr/pacbrew/packages/\n' | sudo tee -a /etc/pacman.conf
+          sudo pacman -Sy --noconfirm ps4-openorbis
+
+      - name: ps4-kit y libc++
+        run: |
+          git clone https://github.com/iHaiDeeZ/ps4-kit "$HOME/ps4-kit"
+          git -C "$HOME/ps4-kit" checkout a591304
+          bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
+
+      - name: Compilar la sonda
+        run: bash memprobe/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WispDesk-MemProbe
+          path: out/WispDesk-MemProbe.pkg
+          if-no-files-found: error

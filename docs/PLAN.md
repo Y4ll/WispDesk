@@ -26,3 +26,8 @@ Falta todo lo demás. Nada se ha compilado para PS4 ni probado en consola.
 ## Licencias
 OrbisWeb es GPL-2.0-or-later y WinePS4 LGPL-2.1. Un binario combinado se distribuye bajo la GPL.
 Se conservan las licencias y créditos originales de cada carpeta.
+
+## Sonda de memoria (`memprobe/`)
+GitHub Actions compila `WispDesk-MemProbe.pkg`. Se instala con GoldHEN y se abre: muestra una notificación
+y escribe `/data/WispDesk/memprobe.log`. Arranca sola, sin WinePS4 cargado: si falla, la fusión no cabe tal
+como está; si pasa, todavía hay que medir con el escritorio y un programa abiertos.
