@@ -1,0 +1,61 @@
+name: Navegador (bibliotecas)
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [ "ci/**", ".github/workflows/navegador.yml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  deps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Herramientas del host
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pacman-package-manager libarchive-tools cmake ninja-build meson python3 \
+            python3-packaging pkg-config gperf autoconf automake libtool gettext nasm
+          wget -q https://apt.llvm.org/llvm.sh
+          sudo bash llvm.sh 21
+
+      - name: OpenOrbis (PacBrew)
+        run: |
+          printf '\n[pacbrew]\nSigLevel = Optional TrustAll\nServer = https://pacman.mydedibox.fr/pacbrew/packages/\n' | sudo tee -a /etc/pacman.conf
+          sudo pacman -Sy --noconfirm ps4-openorbis
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/ps4kit-build/sysroot
+            ~/wisp-build/sysroot
+            ~/wisp-build/build/deps
+            ~/wisp-build/src/*.tar.*
+            ~/wisp-build/src/*.tgz
+          key: navegador-deps-${{ github.run_id }}
+          restore-keys: navegador-deps-
+
+      - name: ps4-kit y libc++
+        run: |
+          git clone https://github.com/iHaiDeeZ/ps4-kit "$HOME/ps4-kit"
+          git -C "$HOME/ps4-kit" checkout a591304
+          chmod +x "$HOME"/ps4-kit/toolchain/*.sh "$HOME"/ps4-kit/scripts/*.sh
+          bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
+
+      - name: Bibliotecas del navegador
+        run: bash ci/browser-deps.sh
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/ps4kit-build/sysroot
+            ~/wisp-build/sysroot
+            ~/wisp-build/build/deps
+            ~/wisp-build/src/*.tar.*
+            ~/wisp-build/src/*.tgz
+          key: navegador-deps-${{ github.run_id }}
