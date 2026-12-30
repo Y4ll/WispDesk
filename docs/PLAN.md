@@ -37,3 +37,7 @@ como está; si pasa, todavía hay que medir con el escritorio y un programa abie
   escritorio (unos 88 MiB según `wineps4/NOTES.md`) quedarían unos 15 MiB (estimado).
 - Siguiente: `WispDesk-Mem512/640/768.pkg` piden un pool mayor y simulan escritorio, navegador y un programa.
   OrbisWeb v00.19 pidió 1 GiB y no arrancó (`orbisweb/docs/DESIGN.md`); no probó valores menores.
+- 2026-12-30, medido en consola con escritorio simulado (88 MiB):
+  - 448 (sin pedir nada): 3 de 4 procesos; el programa de 100 MiB no arranca; 15 MiB libres.
+  - 464, 512, 640 y 768: la app se cierra al abrir (CE-34878-0). Pedir pool con `_sceKernelMemParam`, tal como
+    lo hace la sonda, no funciona en esta consola.
