@@ -1,0 +1,7 @@
+out/
+*.pkg
+tests/*.exe
+logs/
+research/
+deps/
+app/tricks/tricks.exe

@@ -1,0 +1,28 @@
+# Plan: OrbisWeb como ventana del escritorio de WinePS4
+
+## Estado
+Hecho: repositorio unificado y `bridge/` (cliente de ventana, probado solo en PC con un receptor simulado).
+Falta todo lo demás. Nada se ha compilado para PS4 ni probado en consola.
+
+## Fases
+1. **Sonda de memoria (primero, porque puede tumbar el proyecto).** Arrancar desde WinePS4 tres procesos con
+   imágenes del tamaño de OrbisWeb (UI, red y web: unos 99-122 MiB cada una en v00.05) y medir la memoria
+   libre con Steam o un juego abierto. OrbisWeb usa 3 de los 7 procesos de la app.
+2. **Ventana de prueba.** Un programa nativo que use `bridge/` para pintar un patrón en el escritorio.
+   Pendiente de comprobar: que el escritorio acepte una ventana que wineserver no conoce (orden y foco).
+3. **Entrada.** Hoy el escritorio manda ratón y teclado a wineserver, no al programa dueño de la ventana.
+   Hay que añadir un canal escritorio -> navegador (puntero, teclas, texto, cerrar, minimizar) y tratar
+   aparte la barra de título, que hoy envía `SC_*` a wineserver.
+4. **OrbisWeb sin pantalla propia.** Sustituir en `orbisweb/app/src/ui/shell/` la salida de vídeo y el mando
+   por `bridge/` y el canal de entrada. Dibujo por CPU: la GPU admite un programa a la vez.
+5. **Arranque y paquete.** Icono en el escritorio, binarios `wisp-*.bin` y datos en el PKG de WinePS4,
+   rutas `/app0/wisp` y audio (ambos proyectos abren la salida de sonido).
+
+## Riesgos
+- Memoria y límite de 7 procesos.
+- Copiar fotogramas por el socket puede ir lento a pantalla completa; el protocolo ya tiene memoria
+  compartida (`PS4_DISPLAY_FRAME_SHM`) como mejora.
+
+## Licencias
+OrbisWeb es GPL-2.0-or-later y WinePS4 LGPL-2.1. Un binario combinado se distribuye bajo la GPL.
+Se conservan las licencias y créditos originales de cada carpeta.
