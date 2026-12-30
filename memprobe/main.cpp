@@ -35,7 +35,7 @@ void ps4_kit_configure_heap(ps4_kit_heap_options *options)
 }
 }
 
-#ifdef FLEX_MIB
+#if defined(FLEX_MIB) && FLEX_MIB > 0
 // The parent asks the kernel for a bigger flexible pool (SceKernelMemParam, as OrbisWeb's ui/main.cpp).
 // It must not be const: it has to replace ps4-kit's weak all-null one (runtime/ps4_crt1.S).
 extern "C" {
