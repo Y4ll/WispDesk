@@ -2,7 +2,13 @@
 
 ## Estado
 Hecho: repositorio unificado y `bridge/` (cliente de ventana, probado solo en PC con un receptor simulado).
-Falta todo lo demás. Nada se ha compilado para PS4 ni probado en consola.
+Lo demás de la integración falta (ver las fases); el navegador recortado ya compila por separado.
+
+## Navegador recortado (2026-12-31)
+Compila y empaqueta en GitHub Actions (`app.yml`), publicado en la release `navegador`:
+`OrbisWeb-v00.01.pkg` (432 MB). Sin vídeo/Web Audio, JIT, WebGL, WebGPU ni GPU. Imagen en memoria:
+interfaz 93,7 + web 81,7 + red 82,5 = 257,9 MiB. **No probado en consola todavía.** Sigue a pantalla
+completa; la ventana dentro de WinePS4 no está integrada.
 
 ## Fases
 1. **Sonda de memoria (primero, porque puede tumbar el proyecto).** Arrancar desde WinePS4 tres procesos con
