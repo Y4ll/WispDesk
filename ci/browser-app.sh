@@ -21,6 +21,9 @@ sed -i '/GenericStringRef& operator=(const GenericStringRef& rhs) { s = rhs.s; l
     "$WISP_SYSROOT/include/rapidjson/document.h"
 # libpng installs as liblibpng16_static.a here; the link line asks for -lpng16
 ln -sf liblibpng16_static.a "$PS4_SYSROOT/lib/libpng16.a"
+# libgcrypt (McEliece) and OpenSSL (curve448) both define a global gf_mul: rename libgcrypt's (its own uses
+# are all inside the archive, and are renamed with it)
+objcopy --redefine-sym gf_mul=wisp_gcry_gf_mul "$WISP_SYSROOT/lib/libgcrypt.a"
 WISP_VERSION="${WISP_VERSION:-00.01}" bash "$HOME/wisp/app/build.sh"
 
 # Program image of each process (the PT_LOAD segments' size in memory): what it takes from the shared pool
