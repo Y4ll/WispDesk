@@ -171,12 +171,24 @@ function(wisp_link_webkit target)
     target_link_options(${target} PRIVATE --gc-sections)
 endfunction()
 
+# WispDesk: the GPU web process needs Mesa (scripts/build-mesa.sh). The trimmed browser has no GPU
+# drawing: without that build there is no wisp_web_gpu, and the other processes draw on the CPU only.
+set(WISP_GPU FALSE)
+set(WISP_WEB_CHILDREN web)
+if (EXISTS ${PS4_MESA_BUILD}/src/amd/vulkan/libvulkan_radeon.a)
+    set(WISP_GPU TRUE)
+    list(APPEND WISP_WEB_CHILDREN web_gpu)
+endif ()
+
 # --- Shared by the three ---------------------------------------------------------------------------
 add_library(wisp_common OBJECT ${SRC}/common/wisp_log.cpp ${SRC}/common/wisp_settings.cpp
     ${SRC}/common/wisp_memory.cpp ${SRC}/common/wisp_handoff.cpp ${SRC}/common/wisp_libc.cpp
     ${SRC}/common/wisp_icu.cpp)
 target_include_directories(wisp_common SYSTEM PRIVATE ${WISP_DEP_INCLUDES} ${PS4_KIT_DIR}/runtime)
 target_compile_definitions(wisp_common PRIVATE WISP_VERSION="${WISP_VERSION}")
+if (NOT WISP_GPU)
+    target_compile_definitions(wisp_common PRIVATE WISP_NO_GPU)
+endif ()
 target_compile_options(wisp_common PRIVATE -std=c++20 -O2)
 
 # --- The UI (eboot.bin) ---------------------------------------------------------------------------
@@ -191,6 +203,9 @@ target_include_directories(wisp BEFORE PRIVATE ${SRC}/ui/shell ${SRC}/ui/shell/c
 # pages' sound plays from the UI (v00.35, ui/audio_out.cpp): the PS4's audio out and the user's id
 target_link_libraries(wisp PRIVATE SceAudioOut SceUserService)
 target_compile_definitions(wisp PRIVATE WISP_VERSION="${WISP_VERSION}" FMT_HEADER_ONLY)
+if (NOT WISP_GPU)
+    target_compile_definitions(wisp PRIVATE WISP_NO_GPU)
+endif ()
 # WebKit with WebAssembly (v00.21 on, scripts/build-webkit.sh): the menu's WebAssembly switch
 file(STRINGS ${WEBKIT_BUILD}/CMakeCache.txt WEBKIT_HAS_WASM REGEX "^ENABLE_WEBASSEMBLY:BOOL=ON$")
 if (WEBKIT_HAS_WASM)
@@ -285,7 +300,7 @@ list(TRANSFORM WISP_GL_LIBS PREPEND "${PS4_MESA_BUILD}/")
 
 # wisp_web: the web process for CPU rendering, without Mesa (~23 MiB less of the flexible memory pool
 # the app's processes share); wisp_web_gpu: the same with Mesa, started when GPU rendering is on
-foreach (child web web_gpu net)
+foreach (child ${WISP_WEB_CHILDREN} net)
     add_executable(wisp_${child} ${SRC}/child/child_main.cpp $<TARGET_OBJECTS:wisp_common>)
     target_include_directories(wisp_${child} PRIVATE ${PS4_KIT_DIR}/runtime)
     # (C++20 for the C++ sources only: the web processes have a C one, child/gst_ps4_audiosink.c)
@@ -302,13 +317,12 @@ foreach (child web web_gpu net)
     ps4_kit_app(wisp_${child})
 endforeach ()
 target_compile_definitions(wisp_web PRIVATE WISP_VERSION="${WISP_VERSION}" WISP_CHILD_WEB)
-target_compile_definitions(wisp_web_gpu PRIVATE WISP_VERSION="${WISP_VERSION}" WISP_CHILD_WEB WISP_WEB_GPU)
 # WebKit's resource bundles register themselves from constructors, and nothing refers to their
 # objects, so a static link left them out: the web process had no form-control images (a text area's
 # resize corner, the missing-image icon; "g_bytes_get_data: assertion 'bytes != NULL'", v00.07).
 # WebKitResources is pulled in by its accessor; PDF.js's bundles (3.6 MiB of the image) stay out, and the
 # media controls' come in with media (below).
-foreach (child web web_gpu)
+foreach (child ${WISP_WEB_CHILDREN})
     target_link_options(wisp_${child} PRIVATE --undefined=WebKitResourcesGResourceBundle_get_resource)
 endforeach ()
 # (v00.41) The kernel-object census (child/kobj_census.cpp): the web processes' pthread, semaphore and kernel
@@ -321,7 +335,7 @@ set(WISP_KOBJ_WRAPS pthread_mutex_init pthread_mutex_destroy pthread_mutex_lock 
     sceKernelDeleteEqueue sceKernelCreateSema sceKernelDeleteSema sceKernelCreateEventFlag sceKernelDeleteEventFlag
     sceKernelAllocateDirectMemory sceKernelReleaseDirectMemory sceKernelMapDirectMemory sceKernelMapNamedDirectMemory
     sceKernelReserveVirtualRange)
-foreach (child web web_gpu)
+foreach (child ${WISP_WEB_CHILDREN})
     target_sources(wisp_${child} PRIVATE ${SRC}/child/kobj_census.cpp)
     foreach (fn ${WISP_KOBJ_WRAPS})
         target_link_options(wisp_${child} PRIVATE --wrap=${fn})
@@ -339,7 +353,7 @@ endif ()
 # With media: GStreamer's start and the PS4's audio sink (child/gst_ps4_audiosink.c), and the media
 # controls' bundle (the buttons of <video controls>)
 if (WEBKIT_HAS_MEDIA)
-    foreach (child web web_gpu)
+    foreach (child ${WISP_WEB_CHILDREN})
         target_sources(wisp_${child} PRIVATE ${SRC}/child/gst_ps4_audiosink.c)
         target_include_directories(wisp_${child} SYSTEM PRIVATE ${WISP_MEDIA}/include/gstreamer-1.0)
         target_compile_definitions(wisp_${child} PRIVATE WISP_HAVE_GSTREAMER=1 GST_STATIC_COMPILATION)
@@ -349,6 +363,8 @@ if (WEBKIT_HAS_MEDIA)
 endif ()
 target_compile_definitions(wisp_net PRIVATE WISP_VERSION="${WISP_VERSION}" WISP_CHILD_NETWORK)
 target_link_libraries(wisp_net PRIVATE ${WISP_SYSROOT}/lib/libgioopenssl.a)
+if (WISP_GPU)
+target_compile_definitions(wisp_web_gpu PRIVATE WISP_VERSION="${WISP_VERSION}" WISP_CHILD_WEB WISP_WEB_GPU)
 # RADV and the kit's presenter as ps4_kit_link_mesa links them, but libvulkan_util as a plain archive:
 # libzink.a carries 15 of its objects, and two whole copies collide (Etterna's link does the same)
 set(WISP_RADV_LIBS src/amd/vulkan/libvulkan_radeon.a src/amd/common/libamd_common.a src/amd/compiler/libaco.a
@@ -386,3 +402,4 @@ if (EXISTS ${WISP_DAWN_LIB})
 elseif (WEBKIT_WEB_HAS_WEBGPU)
     message(FATAL_ERROR "The web process's WebKit has WebGPU, but there is no Dawn at ${WISP_DAWN_LIB} (scripts/build-dawn.sh)")
 endif ()
+endif ()  # WISP_GPU

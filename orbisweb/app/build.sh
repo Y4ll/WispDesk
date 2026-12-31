@@ -14,7 +14,7 @@ mkdir -p "$B" "$WISP_LOGS"
 
 if [ ! -f "$B/build.ninja" ]; then
     env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u LIBS \
-    cmake -S "$HERE" -B "$B" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$WISP/scripts/wisp-toolchain.cmake" -DWISP_NO_POISON=ON \
+    cmake -S "$HERE" -B "$B" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$WISP/scripts/wisp-toolchain.cmake" -DWISP_NO_POISON=ON -DPS4_KIT_NETFS=OFF \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DWISP_VERSION="$VERSION" \
         > "$WISP_LOGS/app-configure.log" 2>&1 || { tail -30 "$WISP_LOGS/app-configure.log"; exit 1; }
 else

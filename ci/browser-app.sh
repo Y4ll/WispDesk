@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# The trimmed browser's app and PKG. Run after ci/browser-webkit.sh in the same job (it links the WebKit
+# build folder). Output: orbisweb/out/OrbisWeb-vXX.YY.pkg and out/tamanos.md (the processes' sizes).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ln -sfn "$ROOT/orbisweb" "$HOME/wisp"
+export WISP_JOBS="$(nproc)"
+source "$HOME/wisp/scripts/env.sh"
+# the kit's functions OrbisWeb adds (the patch was made against an unpublished kit commit: 3way)
+if ! git -C "$HOME/ps4-kit" apply --reverse --check "$ROOT/orbisweb/patches/ps4-kit/ps4-kit-wisp.patch" 2>/dev/null; then
+    git -C "$HOME/ps4-kit" apply --3way "$ROOT/orbisweb/patches/ps4-kit/ps4-kit-wisp.patch"
+fi
+bash "$HOME/wisp/scripts/build-archive.sh"
+bash "$HOME/wisp/scripts/build-aria2.sh"
+bash "$HOME/wisp/scripts/get-noto-fonts.sh"
+WISP_VERSION="${WISP_VERSION:-00.01}" bash "$HOME/wisp/app/build.sh"
+
+# Program image of each process (the PT_LOAD segments' size in memory): what it takes from the shared pool
+{
+    echo "| Proceso | Imagen en memoria (MiB) | eboot (MiB) |"
+    echo "|---|---|---|"
+    total=0
+    for t in wisp wisp_web wisp_net; do
+        b=0
+        for s in $(readelf -lW "$WB/build/app/$t" | awk '$1 == "LOAD" { print $6 }'); do b=$((b + s)); done
+        total=$((total + b))
+        e=$(stat -c %s "$WB/build/app/${t}_eboot/eboot.bin")
+        awk -v n="$t" -v b="$b" -v e="$e" 'BEGIN { printf "| %s | %.1f | %.1f |\n", n, b/1048576, e/1048576 }'
+    done
+    awk -v b="$total" 'BEGIN { printf "| total | %.1f | |\n", b/1048576 }'
+} > "$ROOT/orbisweb/out/tamanos.md"
+cat "$ROOT/orbisweb/out/tamanos.md"

@@ -25,7 +25,7 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE/sce_sys" "$STAGE/wisp/fonts" "$STAGE/fonts" "$OUT" "$WB/oelf"
 cp "$B/wisp_eboot/eboot.bin" "$STAGE/eboot.bin"
 cp "$B/wisp_web_eboot/eboot.bin" "$STAGE/wisp-web.bin"
-cp "$B/wisp_web_gpu_eboot/eboot.bin" "$STAGE/wisp-web-gpu.bin"
+[ -f "$B/wisp_web_gpu_eboot/eboot.bin" ] && cp "$B/wisp_web_gpu_eboot/eboot.bin" "$STAGE/wisp-web-gpu.bin"
 cp "$B/wisp_net_eboot/eboot.bin" "$STAGE/wisp-net.bin"
 cp "$HERE/sce_sys/icon0.png" "$STAGE/sce_sys/"
 [ -f "$HERE/sce_sys/pic1.png" ] && cp "$HERE/sce_sys/pic1.png" "$STAGE/sce_sys/"
@@ -61,6 +61,7 @@ NAME="OrbisWeb-v$VERSION.pkg"
 cp "$PKG" "$OUT/$NAME"
 # symbols of every packaged build (crash logs are symbolized against the exact binaries)
 for t in wisp wisp_web wisp_web_gpu wisp_net; do
+    [ -f "$B/$t" ] || continue
     cp "$B/$t" "$WB/oelf/$t-v$VERSION.elf"
 done
 ls -la "$OUT/$NAME"

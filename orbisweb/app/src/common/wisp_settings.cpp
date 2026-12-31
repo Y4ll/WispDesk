@@ -59,6 +59,9 @@ int wisp_setting_int(const char *key, int fallback)
 
 WispRendering wisp_rendering()
 {
+#ifdef WISP_NO_GPU
+    return WispRendering::Cpu;   // no wisp-web-gpu.bin in this build
+#endif
     const char *value = wisp_setting("rendering", "hybrid");
     if (!strcmp(value, "cpu"))
         return WispRendering::Cpu;

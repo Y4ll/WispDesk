@@ -6880,7 +6880,9 @@ void browser_run()
     if (!shell::screen_open())
         wisp_log("no screen: VideoOut did not open");
     // the app's GPU address space goes to the web process (the UI draws on the CPU)
+#ifndef WISP_NO_GPU
     ps4_release_gpu_space();
+#endif
     shell::input_open();
     shell::hwkeyboard_open();
     probe_ipc();
