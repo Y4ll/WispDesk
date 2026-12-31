@@ -10,7 +10,8 @@ source "$HOME/wisp/scripts/env.sh"
 if ! git -C "$HOME/ps4-kit" apply --reverse --check "$ROOT/orbisweb/patches/ps4-kit/ps4-kit-wisp.patch" 2>/dev/null; then
     git -C "$HOME/ps4-kit" apply --3way "$ROOT/orbisweb/patches/ps4-kit/ps4-kit-wisp.patch"
 fi
-bash "$HOME/wisp/scripts/build-archive.sh"
+# (without its link test: it links without the kit's runtime, which is where getentropy comes from)
+bash "$HOME/wisp/scripts/build-archive.sh" bzip2 xz zstd lz4 libarchive
 bash "$HOME/wisp/scripts/build-aria2.sh"
 bash "$HOME/wisp/scripts/get-noto-fonts.sh"
 WISP_VERSION="${WISP_VERSION:-00.01}" bash "$HOME/wisp/app/build.sh"

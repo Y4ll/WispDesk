@@ -62,6 +62,12 @@ jobs:
           key: webkit-ccache-${{ github.run_id }}
           restore-keys: webkit-ccache-
 
+      - uses: actions/cache/restore@v4
+        id: webkit-build
+        with:
+          path: ~/wisp-build/build/webkit-wasm
+          key: webkit-build-${{ hashFiles('ci/browser-webkit.sh', 'orbisweb/scripts/build-webkit.sh', 'orbisweb/scripts/env.sh', 'orbisweb/patches/webkit/**') }}
+
       - name: WebKit
         env:
           CCACHE_DIR: /home/runner/.ccache
@@ -77,6 +83,12 @@ jobs:
         with:
           path: ~/.ccache
           key: webkit-ccache-${{ github.run_id }}
+
+      - uses: actions/cache/save@v4
+        if: steps.webkit-build.outputs.cache-hit != 'true'
+        with:
+          path: ~/wisp-build/build/webkit-wasm
+          key: ${{ steps.webkit-build.outputs.cache-primary-key }}
 
       - name: App y PKG
         env:

@@ -24,6 +24,12 @@ if [ ! -d "$W/.git" ]; then
     rm -rf "$W/.git/objects"   # disk space; nothing commits after this
 fi
 
+# the workflow restores a finished build folder when nothing that shapes it changed
+if [ -f "$WB/build/webkit-wasm/libwisp-webkit.a" ]; then
+    echo "WebKit: build folder from the cache"
+    exit 0
+fi
+
 export WISP_WEBKIT_MEDIA=0 WISP_WEBKIT_JIT=0 WISP_WEBKIT_WEBGL=0 WISP_WEBKIT_WEBGPU=0
 # (stops in time for the workflow to save ccache; the next run goes on from there)
 if ! timeout 310m bash "$HOME/wisp/scripts/build-webkit.sh"; then
