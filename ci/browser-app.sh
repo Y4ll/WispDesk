@@ -14,6 +14,8 @@ fi
 bash "$HOME/wisp/scripts/build-archive.sh" bzip2 xz zstd lz4 libarchive
 bash "$HOME/wisp/scripts/build-aria2.sh"
 bash "$HOME/wisp/scripts/get-noto-fonts.sh"
+# RapidJSON and fmt (used header-only: extensions.cpp, FMT_HEADER_ONLY)
+cp -r /usr/include/rapidjson /usr/include/fmt "$WISP_SYSROOT/include/"
 WISP_VERSION="${WISP_VERSION:-00.01}" bash "$HOME/wisp/app/build.sh"
 
 # Program image of each process (the PT_LOAD segments' size in memory): what it takes from the shared pool

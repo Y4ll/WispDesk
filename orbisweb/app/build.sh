@@ -20,6 +20,6 @@ if [ ! -f "$B/build.ninja" ]; then
 else
     cmake -DWISP_VERSION="$VERSION" "$B" > /dev/null
 fi
-ninja -C "$B" -j"$WISP_JOBS" > "$WISP_LOGS/app-build.log" 2>&1 \
+ninja -C "$B" -k 0 -j"$WISP_JOBS" > "$WISP_LOGS/app-build.log" 2>&1 \
     || { grep -E "error|undefined|duplicate" "$WISP_LOGS/app-build.log" | head -60; exit 1; }
 bash "$HERE/package.sh" "$VERSION"
