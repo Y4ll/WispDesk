@@ -190,6 +190,9 @@ if (NOT WISP_GPU)
     target_compile_definitions(wisp_common PRIVATE WISP_NO_GPU)
 endif ()
 target_compile_options(wisp_common PRIVATE -std=c++20 -O2)
+if (NOT WEBKIT_HAS_MEDIA)
+    target_sources(wisp_common PRIVATE ${SRC}/common/no_webaudio.cpp)
+endif ()
 
 # --- The UI (eboot.bin) ---------------------------------------------------------------------------
 add_executable(wisp ${SRC}/ui/main.cpp ${SRC}/ui/browser.cpp ${SRC}/ui/cursor.cpp ${SRC}/ui/platform.cpp ${SRC}/ui/process_manager.cpp
