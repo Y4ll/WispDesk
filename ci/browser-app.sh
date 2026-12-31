@@ -16,6 +16,11 @@ bash "$HOME/wisp/scripts/build-aria2.sh"
 bash "$HOME/wisp/scripts/get-noto-fonts.sh"
 # RapidJSON and fmt (used header-only: extensions.cpp, FMT_HEADER_ONLY)
 cp -r /usr/include/rapidjson /usr/include/fmt "$WISP_SYSROOT/include/"
+# RapidJSON 1.1.0 assigns to a const member, which clang refuses: take that operator out
+sed -i '/GenericStringRef& operator=(const GenericStringRef& rhs) { s = rhs.s; length = rhs.length; }/d' \
+    "$WISP_SYSROOT/include/rapidjson/document.h"
+# libpng installs as liblibpng16_static.a here; the link line asks for -lpng16
+ln -sf liblibpng16_static.a "$PS4_SYSROOT/lib/libpng16.a"
 WISP_VERSION="${WISP_VERSION:-00.01}" bash "$HOME/wisp/app/build.sh"
 
 # Program image of each process (the PT_LOAD segments' size in memory): what it takes from the shared pool
